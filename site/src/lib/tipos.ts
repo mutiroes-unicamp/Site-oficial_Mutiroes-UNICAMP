@@ -54,6 +54,7 @@ export interface Evento {
   perguntas: Pergunta[]
   observacoes: string | null
   imagem_url: string | null
+  responsavel_id: string | null
 }
 
 /** Retorno de listar_eventos_abertos() */
@@ -71,6 +72,9 @@ export interface EventoPublico {
   status: StatusEvento
   perguntas: Pergunta[]
   imagem_url: string | null
+  responsavel_nome: string | null
+  responsavel_telefone: string | null
+  responsavel_email: string | null
 }
 
 /** Retorno de listar_eventos_realizados() */
@@ -98,7 +102,11 @@ export interface ConsultaRa {
   ajustes: { horas: number; motivo: string; criado_em: string }[]
 }
 
-export interface Organizador { user_id: string; ra: string; nome: string; cargo: string | null; papel: Papel; criado_em: string }
+export interface Organizador {
+  user_id: string; ra: string; nome: string; cargo: string | null; papel: Papel; criado_em: string
+  /** contato público, mostrado nos eventos em que a pessoa é responsável */
+  telefone_contato: string | null; email_contato: string | null
+}
 export interface Convite { ra: string; nome: string; cargo: string | null; papel: Papel; criado_em: string; expira_em: string; usado_em: string | null }
 
 export interface Inscricao {

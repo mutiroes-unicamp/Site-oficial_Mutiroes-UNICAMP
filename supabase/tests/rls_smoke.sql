@@ -254,3 +254,18 @@ update public.categorias_evento set cor = 'roxo', perguntas = '[{"id":"x","rotul
  where nome = 'Feira de adoção' returning nome, cor, icone, jsonb_array_length(perguntas) as perguntas; rollback;
 update public.categorias_evento set cor = 'preto' where nome = 'Coleta de lixo';
 select nome, cor, icone from public.categorias_evento order by nome;
+
+\echo '=== 35. contato: organizador atualiza o próprio -> ok | anônimo -> FALHA | e-mail inválido -> FALHA'
+begin; select pg_temp.como('00000000-0000-0000-0000-000000000772') \gset x_
+select public.atualizar_meu_contato(' (19) 99999-0000 ', 'Org@Exemplo.br'); commit;
+select telefone_contato, email_contato from public.organizadores where user_id = '00000000-0000-0000-0000-000000000772';
+begin; select pg_temp.anon() \gset x_
+select public.atualizar_meu_contato('1', 'a@b.br'); rollback;
+begin; select pg_temp.como('00000000-0000-0000-0000-000000000772') \gset x_
+select public.atualizar_meu_contato('1', 'sem-arroba'); rollback;
+
+\echo '=== 36. evento com responsável -> lista pública traz nome/telefone/e-mail; organizadores continua fechado ao anônimo'
+update public.eventos set responsavel_id = '00000000-0000-0000-0000-000000000772' where titulo = 'Aberto egresso A';
+begin; select pg_temp.anon() \gset x_
+select titulo, responsavel_nome, responsavel_telefone, responsavel_email from public.listar_eventos_abertos() where responsavel_nome is not null;
+select count(*) from public.organizadores; rollback;

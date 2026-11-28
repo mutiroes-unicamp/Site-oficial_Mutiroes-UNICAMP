@@ -3,12 +3,26 @@ import { Link } from 'react-router'
 import { limparRa, raSalvo, raValido, salvarRa } from '../../lib/acesso'
 import { fmtData, fmtHoras, ROTULO_INSCRICAO, TOM_INSCRICAO, TZ } from '../../lib/formato'
 import { ok, supabase } from '../../lib/supabase'
-import type { ConsultaRa, EstatisticasPublicas, EventoPublico, EventoRealizado } from '../../lib/tipos'
+import type { ConsultaRa, EstatisticasPublicas, EventoPublico, EventoRealizado, StatusInscricao } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
 import { Banner, SeloCategoria } from '../../banners'
 import { Aviso, Botao, Campo, Cartao, Carregando, Entrada, Numero, Selo, Vazio } from '../../ui'
+import { Calendario } from './Calendario'
+import { Responsavel } from './Responsavel'
+
+type Consulta = { dados: ConsultaRa | null; erro: string | null; carregando: boolean }
+/** Inscrições ativas (inscrito / lista de espera) por evento: marcam os cartões e o calendário */
+const ATIVAS: StatusInscricao[] = ['inscrito', 'lista_espera']
 
 export default function Inicio() {
+  // O RA consultado alimenta o bloco de horas e as marcações "você está inscrito(a)" nos eventos
+  const [ra, setRa] = useState(raSalvo())
+  const consulta = useDados(async () => (ra ? (ok(await supabase.rpc('consultar_ra', { p_ra: ra })) as ConsultaRa | null) : null), [ra])
+  const minhas = useMemo(
+    () => new Map((consulta.dados?.participacoes ?? []).filter((x) => ATIVAS.includes(x.status)).map((x) => [x.evento_id, x.status])),
+    [consulta.dados],
+  )
+
   return (
     <div className="space-y-12">
       <section className="grid gap-6 md:grid-cols-[1fr_24rem] md:items-start">
@@ -23,10 +37,10 @@ export default function Inicio() {
           </a>
           <Impacto />
         </div>
-        <BlocoHoras />
+        <BlocoHoras ra={ra} setRa={setRa} d={consulta} />
       </section>
 
-      <ProximosEventos />
+      <ProximosEventos minhas={ra ? minhas : new Map()} />
       <ComoFunciona />
       <Realizados />
     </div>
@@ -36,11 +50,9 @@ export default function Inicio() {
 // ---------------------------------------------------------------------------
 // Minhas horas: sem RA mostra o campo; com RA mostra o saldo direto na home
 // ---------------------------------------------------------------------------
-function BlocoHoras() {
-  const [ra, setRa] = useState(raSalvo())
+function BlocoHoras({ ra, setRa, d }: { ra: string; setRa: (ra: string) => void; d: Consulta }) {
   const [digitado, setDigitado] = useState('')
   const [erro, setErro] = useState<string | null>(null)
-  const d = useDados(async () => (ra ? (ok(await supabase.rpc('consultar_ra', { p_ra: ra })) as ConsultaRa | null) : null), [ra])
 
   function consultar(e: FormEvent) {
     e.preventDefault()
@@ -87,7 +99,7 @@ function BlocoHoras() {
 
   const c = d.dados
   const agora = Date.now()
-  const proximas = c.participacoes.filter((p) => ['inscrito', 'lista_espera'].includes(p.status) && new Date(p.inicio).getTime() > agora)
+  const proximas = c.participacoes.filter((p) => ATIVAS.includes(p.status) && new Date(p.inicio).getTime() > agora)
   return (
     <Cartao titulo={`Olá, ${c.primeiro_nome}!`} acoes={outroRa}>
       <div className="grid grid-cols-2 gap-2">
@@ -147,45 +159,65 @@ function Impacto() {
 // ---------------------------------------------------------------------------
 // Próximos eventos, com filtro por categoria
 // ---------------------------------------------------------------------------
-function ProximosEventos() {
+const MINHAS = '\u0000minhas' // filtro "Minhas inscrições" (não colide com nome de categoria)
+
+function ProximosEventos({ minhas }: { minhas: Map<number, StatusInscricao> }) {
   const eventos = useDados(async () => ok(await supabase.rpc('listar_eventos_abertos')) as EventoPublico[], [])
-  const [categoria, setCategoria] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState<string | null>(null)
+  const [visao, setVisao] = useState<'lista' | 'calendario'>('lista')
   const categorias = useMemo(
     () => [...new Set((eventos.dados ?? []).map((e) => e.categoria).filter((c): c is string => !!c))].sort(),
     [eventos.dados],
   )
-  const lista = (eventos.dados ?? []).filter((e) => !categoria || e.categoria === categoria)
+  const nMinhas = (eventos.dados ?? []).filter((e) => minhas.has(e.id)).length
+  const ativo = filtro === MINHAS && !nMinhas ? null : filtro // trocou de RA: o filtro some sozinho
+  const lista = (eventos.dados ?? []).filter((e) => !ativo || (ativo === MINHAS ? minhas.has(e.id) : e.categoria === ativo))
+  const chips: [string | null, string][] = [
+    [null, 'Todas'],
+    ...(nMinhas ? [[MINHAS, `Minhas inscrições (${nMinhas})`] as [string, string]] : []),
+    ...(categorias.length > 1 ? categorias.map((c) => [c, c] as [string, string]) : []),
+  ]
 
   return (
     <section id="eventos" className="scroll-mt-20">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h2 className="text-2xl font-bold tracking-tight">Próximos mutirões</h2>
-        {categorias.length > 1 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoria">
-            {[null, ...categorias].map((c) => (
-              <button
-                key={c ?? 'todas'}
-                aria-pressed={categoria === c}
-                onClick={() => setCategoria(c)}
-                className={`rounded-full border px-3 py-1 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-marca-600 ${
-                  categoria === c ? 'border-marca-600 bg-marca-600 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                {c ?? 'Todas'}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5 text-sm" role="group" aria-label="Forma de exibir">
+          {([['lista', 'Lista'], ['calendario', 'Calendário']] as const).map(([v, rot]) => (
+            <button key={v} aria-pressed={visao === v} onClick={() => setVisao(v)}
+              className={`rounded-md px-3 py-1 font-medium transition focus-visible:outline-2 focus-visible:outline-marca-600 ${visao === v ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100'}`}>
+              {rot}
+            </button>
+          ))}
+        </div>
       </div>
+      {chips.length > 1 && (
+        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar eventos">
+          {chips.map(([v, rot]) => (
+            <button
+              key={v ?? 'todas'}
+              aria-pressed={ativo === v}
+              onClick={() => setFiltro(v)}
+              className={`rounded-full border px-3 py-1 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-marca-600 ${
+                ativo === v ? 'border-marca-600 bg-marca-600 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              {rot}
+            </button>
+          ))}
+        </div>
+      )}
       {eventos.carregando && !eventos.dados ? (
         <Carregando />
       ) : eventos.erro ? (
         <Aviso>{eventos.erro}</Aviso>
+      ) : visao === 'calendario' ? (
+        <Calendario eventos={lista} minhas={minhas} />
       ) : !lista.length ? (
         <Cartao><Vazio>Nenhum mutirão com inscrições no momento. Fique de olho na comunidade do WhatsApp!</Vazio></Cartao>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {lista.map((e) => <CartaoEvento key={e.id} e={e} />)}
+          {lista.map((e) => <CartaoEvento key={e.id} e={e} minha={minhas.get(e.id)} />)}
         </div>
       )}
     </section>
@@ -198,15 +230,22 @@ const partes = (iso: string) => {
   return { dia: f({ day: '2-digit' }), mes: f({ month: 'short' }).replace('.', ''), semana: f({ weekday: 'long' }), hora: f({ hour: '2-digit', minute: '2-digit' }) }
 }
 
-function CartaoEvento({ e }: { e: EventoPublico }) {
+function CartaoEvento({ e, minha }: { e: EventoPublico; minha?: StatusInscricao }) {
   const abertas = e.status === 'inscricoes_abertas' && (!e.inscricoes_ate || new Date(e.inscricoes_ate).getTime() > Date.now())
   const lotado = e.vagas !== null && e.vagas_restantes === 0
   const p = partes(e.inicio)
   const ocupacao = e.vagas ? Math.round(((e.vagas - (e.vagas_restantes ?? 0)) / e.vagas) * 100) : 0
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xs">
-      <Banner categoria={e.categoria} />
+    <article className={`flex flex-col overflow-hidden rounded-xl border bg-white shadow-xs ${minha ? 'border-marca-600 ring-1 ring-marca-600' : 'border-stone-200'}`}>
+      <div className="relative">
+        <Banner categoria={e.categoria} />
+        {minha && (
+          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-stone-900 shadow-sm">
+            {minha === 'lista_espera' ? 'Você está na lista de espera' : '✓ Você está inscrito(a)'}
+          </span>
+        )}
+      </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex gap-3">
           <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-marca-50 py-1.5 text-marca-800" aria-hidden>
@@ -224,9 +263,10 @@ function CartaoEvento({ e }: { e: EventoPublico }) {
           {e.local && <><br />{e.local}</>}
         </p>
         {e.descricao && <p className="mt-2 line-clamp-2 whitespace-pre-line text-sm text-stone-500">{e.descricao}</p>}
+        <Responsavel e={e} className="mt-2" />
 
         <div className="mt-auto pt-4">
-          {e.vagas !== null && abertas && (
+          {e.vagas !== null && abertas && !minha && (
             <div className="mb-3">
               <div className="h-1.5 overflow-hidden rounded-full bg-stone-100">
                 <div className={`h-full rounded-full ${lotado ? 'bg-amber-500' : 'bg-marca-600'}`} style={{ width: `${ocupacao}%` }} />
@@ -236,7 +276,9 @@ function CartaoEvento({ e }: { e: EventoPublico }) {
               </p>
             </div>
           )}
-          {abertas ? (
+          {minha ? (
+            <Link to="/consulta" className="text-sm font-medium text-marca-700 hover:underline">Ver minha inscrição ou cancelar →</Link>
+          ) : abertas ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Link to={`/eventos/${e.id}`}>
                 <Botao tabIndex={-1} variante={lotado ? 'secundario' : 'primario'}>{lotado ? 'Entrar na lista de espera' : 'Quero participar'}</Botao>

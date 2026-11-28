@@ -5,6 +5,22 @@ import { useDados } from '../lib/useDados'
 import { Aviso, Botao, Campo, Cartao, Entrada } from '../ui'
 import { CamposCadastro, deMeuCadastro, paraLinha, type DadosCadastro } from './CamposCadastro'
 
+/** Campos do cadastro ainda vazios (curso e ano de ingresso só contam para aluno da Unicamp). */
+export function camposFaltando(m: MeuCadastro): string[] {
+  const aluno = m.tipo === 'aluno_unicamp'
+  return [
+    !m.celular_final && 'celular',
+    aluno && !m.curso_id && 'curso',
+    aluno && !m.ano_ingresso && 'ano de ingresso',
+    !m.tem_idade && 'idade',
+    !m.tem_genero && 'gênero',
+    m.na_comunidade === null && 'se está na comunidade do WhatsApp',
+  ].filter((x): x is string => !!x)
+}
+
+/** "a, b e c" */
+export const emLista = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`)
+
 /** Revisão do próprio cadastro (já com o e-mail conferido). Campo vazio = mantém o atual. */
 export function FormMeusDados({
   ra, email, atual, aoSalvar,

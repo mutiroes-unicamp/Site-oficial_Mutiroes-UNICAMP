@@ -54,7 +54,7 @@ export default function Layout() {
           <div className="flex items-center gap-2">
             {organizador ? (
               <div className="hidden items-center gap-1 md:flex">
-                <Link to="/admin/senha" className="rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-100" title="Trocar senha">
+                <Link to="/admin/senha" className="rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-100" title="Minha conta (contato e senha)">
                   {organizador.nome.split(' ')[0]}
                 </Link>
                 <button onClick={sair} className="rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-100">Sair</button>
@@ -79,7 +79,7 @@ export default function Layout() {
             {itens}
             {organizador ? (
               <>
-                <ItemMenu para="/admin/senha" onClick={fechar}>Trocar senha</ItemMenu>
+                <ItemMenu para="/admin/senha" onClick={fechar}>Minha conta</ItemMenu>
                 <button onClick={() => { fechar(); void sair() }} className="mt-1 block w-full rounded-lg px-3 py-2 text-left text-sm text-stone-600 hover:bg-stone-100">
                   Sair
                 </button>

@@ -8,8 +8,9 @@ import { useDados } from '../../lib/useDados'
 import { Banner } from '../../banners'
 import { Aviso, Botao, Campo, Cartao, Carregando, Entrada, Titulo } from '../../ui'
 import { CamposCadastro, paraLinha, type DadosCadastro } from '../CamposCadastro'
-import { FormMeusDados } from '../MeusDados'
+import { camposFaltando, emLista, FormMeusDados } from '../MeusDados'
 import { CamposPerguntas } from '../Perguntas'
+import { Responsavel } from './Responsavel'
 
 type Etapa = 'identificar' | 'formulario' | 'pronto'
 
@@ -63,7 +64,7 @@ export default function Inscricao() {
     if (error) return setErro(msgErro(error))
     if (raEnvio) salvarRa(raEnvio)
     setConhecido(data as MeuCadastro | null)
-    setRevisando(false)
+    setRevisando(!!data && camposFaltando(data as MeuCadastro).length > 0) // cadastro incompleto: já abre para completar
     setCad({ ...cad, tipo })
     setEtapa('formulario')
   }
@@ -85,13 +86,19 @@ export default function Inscricao() {
     setEtapa('pronto')
   }
 
+  const faltando = conhecido ? camposFaltando(conhecido) : []
   const botaoInscrever = e.vagas_restantes === 0 ? 'Entrar na lista de espera' : 'Confirmar inscrição'
 
   return (
     <div className="mx-auto max-w-2xl">
       <Banner categoria={e.categoria} className="mb-5 max-h-48 rounded-xl" />
       <Titulo sub={<>{fmtDataHora(e.inicio)} · {fmtHoras(e.horas)}{e.local && <> · {e.local}</>}</>}>{e.titulo}</Titulo>
-      {e.descricao && <Cartao className="mb-6"><p className="whitespace-pre-line text-sm text-stone-700">{e.descricao}</p></Cartao>}
+      {(e.descricao || e.responsavel_nome) && (
+        <Cartao className="mb-6">
+          {e.descricao && <p className="whitespace-pre-line text-sm text-stone-700">{e.descricao}</p>}
+          <Responsavel e={e} className={e.descricao ? 'mt-3 border-t border-stone-100 pt-3 text-sm' : 'text-sm'} />
+        </Cartao>
+      )}
 
       {etapa === 'pronto' && resultado ? (
         <Cartao>
@@ -139,10 +146,23 @@ export default function Inscricao() {
               titulo="Seus dados"
               acoes={!revisando && <Botao variante="fantasma" onClick={() => setRevisando(true)}>Atualizar meus dados</Botao>}
             >
+              {faltando.length > 0 && (
+                <div className="mb-4">
+                  <Aviso tom="amarelo">
+                    Seu cadastro está incompleto: falta informar <strong>{emLista(faltando)}</strong>. Complete abaixo antes de confirmar a
+                    inscrição. Isso ajuda a organização a falar com você e a planejar os mutirões.
+                  </Aviso>
+                </div>
+              )}
               {revisando ? (
                 <FormMeusDados
                   ra={raEnvio} email={email} atual={conhecido}
-                  aoSalvar={(r) => { setEmail(r.email); setConhecido({ ...conhecido, egresso: r.egresso, tipo: r.egresso ? 'externo' : conhecido.tipo }) }}
+                  aoSalvar={async (r) => {
+                    setEmail(r.email)
+                    // relê o cadastro para atualizar o que ainda falta
+                    const { data } = await supabase.rpc('meu_cadastro', { p_ra: raEnvio || null, p_email: r.email })
+                    if (data) setConhecido(data as MeuCadastro)
+                  }}
                 />
               ) : (
                 <p className="text-sm text-stone-600">
@@ -163,7 +183,9 @@ export default function Inscricao() {
                   <CamposPerguntas perguntas={e.perguntas} respostas={respostas} set={setRespostas} />
                 </div>
               )}
-              {conhecido && !e.perguntas.length && <p className="text-sm text-stone-600">Tudo certo: é só confirmar.</p>}
+              {conhecido && !e.perguntas.length && (
+                <p className="text-sm text-stone-600">{faltando.length ? 'Depois de completar seus dados acima, é só confirmar.' : 'Tudo certo: é só confirmar.'}</p>
+              )}
               <p className="text-xs text-stone-500">
                 Seus dados são usados apenas pela organização do Mutirões para gerenciar inscrições, presenças e horas de extensão.
               </p>

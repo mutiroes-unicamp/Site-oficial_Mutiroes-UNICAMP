@@ -3,8 +3,9 @@ import { useNavigate, useParams } from 'react-router'
 import { carregarCategorias } from '../../lib/admin'
 import { deInputLocal, paraInputLocal, ROTULO_EVENTO } from '../../lib/formato'
 import { msgErro, ok, supabase } from '../../lib/supabase'
-import type { Categoria, Evento, Pergunta, StatusEvento } from '../../lib/tipos'
+import type { Categoria, Evento, Organizador, Pergunta, StatusEvento } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
+import { useAuth } from '../../auth'
 import { BannerVisual } from '../../banners'
 import { EditorPerguntas, limparPerguntas } from './EditorPerguntas'
 import { AreaTexto, Aviso, Botao, Campo, Cartao, Carregando, Entrada, Selecao, Titulo } from '../../ui'
@@ -12,11 +13,12 @@ import { AreaTexto, Aviso, Botao, Campo, Cartao, Carregando, Entrada, Selecao, T
 interface Form {
   titulo: string; descricao: string; categoria_id: string; local: string; inicio: string; horas: string
   vagas: string; inscricoes_ate: string; status: StatusEvento; edicao: string; observacoes: string; perguntas: Pergunta[]
+  responsavel_id: string
 }
 
 const VAZIO: Form = {
   titulo: '', descricao: '', categoria_id: '', local: '', inicio: '', horas: '', vagas: '', inscricoes_ate: '',
-  status: 'planejado', edicao: '', observacoes: '', perguntas: [],
+  status: 'planejado', edicao: '', observacoes: '', perguntas: [], responsavel_id: '',
 }
 
 export default function EventoForm() {
@@ -24,11 +26,18 @@ export default function EventoForm() {
   const nav = useNavigate()
   const editando = Boolean(id)
   const cats = useDados(carregarCategorias, [])
+  const equipe = useDados(
+    async () => ok(await supabase.from('organizadores').select('user_id, nome, telefone_contato, email_contato').order('nome')) as
+      Pick<Organizador, 'user_id' | 'nome' | 'telefone_contato' | 'email_contato'>[],
+    [],
+  )
+  const { organizador } = useAuth()
   const ev = useDados(
     async () => (id ? (ok(await supabase.from('eventos').select('*').eq('id', id).single()) as Evento) : null),
     [id],
   )
-  const [f, setF] = useState<Form>(VAZIO)
+  // evento novo: quem cria já vem como responsável
+  const [f, setF] = useState<Form>(() => ({ ...VAZIO, responsavel_id: organizador?.user_id ?? '' }))
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -39,11 +48,11 @@ export default function EventoForm() {
       titulo: e.titulo, descricao: e.descricao ?? '', categoria_id: e.categoria_id?.toString() ?? '', local: e.local ?? '',
       inicio: paraInputLocal(e.inicio), horas: String(e.horas), vagas: e.vagas?.toString() ?? '',
       inscricoes_ate: paraInputLocal(e.inscricoes_ate), status: e.status, edicao: e.edicao ?? '',
-      observacoes: e.observacoes ?? '', perguntas: e.perguntas ?? [],
+      observacoes: e.observacoes ?? '', perguntas: e.perguntas ?? [], responsavel_id: e.responsavel_id ?? '',
     })
   }, [ev.dados])
 
-  if (cats.carregando || ev.carregando) return <Carregando />
+  if (cats.carregando || ev.carregando || equipe.carregando) return <Carregando />
   if (ev.erro) return <Aviso>{ev.erro}</Aviso>
 
   const up = (k: keyof Form) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
@@ -72,6 +81,7 @@ export default function EventoForm() {
       local: f.local.trim() || null, inicio: deInputLocal(f.inicio), horas: Number(f.horas.replace(',', '.')),
       vagas: f.vagas ? Number(f.vagas) : null, inscricoes_ate: deInputLocal(f.inscricoes_ate), status: f.status,
       edicao: f.edicao.trim() || null, observacoes: f.observacoes.trim() || null, perguntas,
+      responsavel_id: f.responsavel_id || null,
     }
     setOcupado(true)
     const r = editando
@@ -101,6 +111,22 @@ export default function EventoForm() {
             <div className="sm:col-span-2">
               <span className="mb-1 block text-sm font-medium text-stone-700">Banner (definido pela categoria, em Categorias)</span>
               <BannerVisual cor={cat?.cor ?? 'vermelho'} icone={cat?.icone ?? 'coracao'} rotulo={cat?.nome ?? null} className="max-w-sm rounded-lg" />
+            </div>
+            <div className="sm:col-span-2">
+              <Campo
+                rotulo="Responsável"
+                dica={(() => {
+                  const o = (equipe.dados ?? []).find((x) => x.user_id === f.responsavel_id)
+                  if (!o) return 'Nome, telefone e e-mail do responsável aparecem no site para quem quiser tirar dúvidas.'
+                  const contato = [o.telefone_contato, o.email_contato].filter(Boolean).join(' · ')
+                  return contato ? `Aparece no site: ${contato}` : `${o.nome.split(' ')[0]} ainda não cadastrou telefone/e-mail em "Minha conta"; no site aparece só o nome.`
+                })()}
+              >
+                <Selecao value={f.responsavel_id} onChange={up('responsavel_id')}>
+                  <option value="">— Sem responsável —</option>
+                  {(equipe.dados ?? []).map((o) => <option key={o.user_id} value={o.user_id}>{o.nome}</option>)}
+                </Selecao>
+              </Campo>
             </div>
             <div className="sm:col-span-2"><Campo rotulo="Local"><Entrada value={f.local} onChange={up('local')} /></Campo></div>
             <Campo rotulo="Início *"><Entrada type="datetime-local" required value={f.inicio} onChange={up('inicio')} /></Campo>
