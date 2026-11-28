@@ -204,3 +204,43 @@ select privado.is_organizador() as eh_org;
 insert into storage.objects (bucket_id, name) values ('eventos', 'y.jpg');
 select count(*) as fotos_gravadas from storage.objects where bucket_id = 'eventos'; rollback;
 update public.eventos set imagem_url = 'javascript:alert(1)' where id = 1;
+
+\echo '=== 29. meu_cadastro: e-mail errado -> FALHA | certo -> sem celular/idade/gênero crus | RA inexistente -> null'
+update public.participantes set celular = '(19) 98765-4321', idade = 22 where ra = '222222';
+begin; select pg_temp.anon() \gset x_
+select public.meu_cadastro('222222', 'x@x.br'); rollback;
+begin; select pg_temp.anon() \gset x_
+select r ->> 'primeiro_nome' as nome, r ->> 'celular_final' as cel_final, r ->> 'tem_idade' as tem_idade,
+       r ? 'celular' or r ? 'idade' or r ? 'email' as vaza
+  from public.meu_cadastro('222222', 'B@dac.unicamp.br') r;
+select public.meu_cadastro('999998', 'b@dac.unicamp.br') is null as inexistente_null; rollback;
+
+\echo '=== 30. atualizar: e-mail novo já usado por outro -> FALHA | B troca celular e se marca egresso -> externo, RA mantido, campos vazios mantêm'
+insert into public.participantes (nome, email, tipo) values ('Outra Pessoa', 'outra@x.br', 'externo');
+begin; select pg_temp.anon() \gset x_
+select public.atualizar_cadastro_publico('222222', 'b@dac.unicamp.br', '{}', 'outra@x.br'); rollback;
+begin; select pg_temp.anon() \gset x_
+select public.atualizar_cadastro_publico('222222', 'b@dac.unicamp.br', '{"celular":"(19) 91111-2222","idade":""}', null, true); commit;
+select tipo, egresso, ra, celular, idade from public.participantes where ra = '222222';
+
+\echo '=== 31. egresso pede validação -> FALHA | externo comum tenta virar egresso -> FALHA'
+begin; select pg_temp.anon() \gset x_
+select public.solicitar_validacao_publico('222222', 'b@dac.unicamp.br', 1); rollback;
+begin; select pg_temp.anon() \gset x_
+select public.atualizar_cadastro_publico(null, 'outra@x.br', '{}', null, true); rollback;
+
+\echo '=== 32. egresso se inscreve como externo (só e-mail) e pelo RA -> ok x2, continua externo/egresso'
+insert into public.eventos (titulo, inicio, horas, status) values
+  ('Aberto egresso A', now() + interval '4 days', 2, 'inscricoes_abertas'),
+  ('Aberto egresso B', now() + interval '5 days', 2, 'inscricoes_abertas');
+begin; select pg_temp.anon() \gset x_
+select public.inscrever_publico((select id from public.eventos where titulo = 'Aberto egresso A'), null, 'b@dac.unicamp.br') ->> 'status' as status; commit;
+begin; select pg_temp.anon() \gset x_
+select public.inscrever_publico((select id from public.eventos where titulo = 'Aberto egresso B'), '222222', 'b@dac.unicamp.br') ->> 'status' as status; commit;
+select tipo, egresso, ra from public.participantes where ra = '222222';
+
+\echo '=== 33. troca de e-mail -> ok; e-mail antigo deixa de valer'
+begin; select pg_temp.anon() \gset x_
+select public.atualizar_cadastro_publico('222222', 'b@dac.unicamp.br', '{}', 'Novo.B@x.br') ->> 'email' as email; commit;
+begin; select pg_temp.anon() \gset x_
+select public.meu_cadastro('222222', 'b@dac.unicamp.br'); rollback;

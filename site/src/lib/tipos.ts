@@ -21,6 +21,7 @@ export interface Participante {
   idade: number | null
   genero: string | null
   na_comunidade: boolean | null
+  egresso: boolean
   observacoes: string | null
   criado_em: string
 }
@@ -87,6 +88,7 @@ export interface EstatisticasPublicas { mutiroes: number; voluntarios: number; h
 export interface ConsultaRa {
   primeiro_nome: string
   tipo: TipoParticipante
+  egresso: boolean
   horas: Omit<Saldo, 'participante_id'>
   participacoes: { evento_id: number; titulo: string; inicio: string; horas: number; status: StatusInscricao; status_evento: StatusEvento }[]
   solicitacoes: { horas: number; status: StatusSolicitacao; solicitado_em: string; decidido_em: string | null; observacao: string | null }[]
@@ -141,4 +143,18 @@ export interface Ajuste {
   horas: number
   motivo: string
   criado_em: string
+}
+
+/** Retorno de meu_cadastro(): dados sensíveis só como indicativo */
+export interface MeuCadastro {
+  primeiro_nome: string
+  tipo: TipoParticipante
+  egresso: boolean
+  tem_ra: boolean
+  curso_id: number | null
+  ano_ingresso: number | null
+  na_comunidade: boolean | null
+  celular_final: string
+  tem_idade: boolean
+  tem_genero: boolean
 }

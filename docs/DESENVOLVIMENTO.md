@@ -6,7 +6,7 @@ Para quem vai manter ou alterar o código. A explicação geral, para não progr
 
 ## Modelo de acesso
 
-- **Alunos e voluntários não fazem login.** Consultam, inscrevem-se, cancelam e pedem validação **pelo RA**, por funções RPC `SECURITY DEFINER` em `public` (`consultar_ra`, `listar_eventos_abertos`, `listar_eventos_realizados`, `estatisticas_publicas` (só totais), `inscrever_publico`, `cancelar_inscricao_publico`, `solicitar_validacao_publico`). As que alteram dados conferem o e-mail cadastrado. A consulta devolve só o primeiro nome, nunca e-mail ou telefone.
+- **Alunos e voluntários não fazem login.** Consultam, inscrevem-se, cancelam e pedem validação **pelo RA**, por funções RPC `SECURITY DEFINER` em `public` (`consultar_ra`, `listar_eventos_abertos`, `listar_eventos_realizados`, `estatisticas_publicas` (só totais), `inscrever_publico`, `cancelar_inscricao_publico`, `solicitar_validacao_publico`, `meu_cadastro`, `atualizar_cadastro_publico`). As que alteram dados conferem o e-mail cadastrado. A consulta devolve só o primeiro nome, nunca e-mail ou telefone.
 - **Organização:** RA + senha no Supabase Auth, com o e-mail técnico `admin.<RA>@mutiroes.invalid`, que nunca recebe mensagens. Um gatilho em `auth.users` só deixa criar conta quem tem convite em aberto em `convites_admin`, e cria a linha em `organizadores` com nome, cargo e papel.
 - **Papéis:** `organizador` faz a gestão do dia a dia; `admin` também gerencia a equipe. O banco impede remover ou rebaixar o último admin.
 - **Cargos com efeito no banco:** só Capitã(o) e Vice-capitã(o) (`privado.cargo_valida`) leem e decidem `solicitacoes_validacao`. Só eles atribuem ou retiram esses cargos, em membros e em convites. Os demais organizadores veem os totais pelo `saldo_horas`.

@@ -51,7 +51,7 @@ export default function ParticipanteDetalhe() {
 
   return (
     <>
-      <Titulo sub={<>{p.email}{p.ra && <> · RA {p.ra}</>} · {p.tipo === 'externo' ? 'comunidade externa' : 'aluno(a) Unicamp'}</>}>
+      <Titulo sub={<>{p.email}{p.ra && <> · RA {p.ra}</>} · {p.egresso ? 'egresso(a), conta como comunidade externa' : p.tipo === 'externo' ? 'comunidade externa' : 'aluno(a) Unicamp'}</>}>
         {p.nome}
       </Titulo>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -131,7 +131,8 @@ function EditarCadastro({ p, cursos, aoSalvar }: { p: Participante; cursos: { id
     setMsg(null)
     setOcupado(true)
     const { error } = await supabase.from('participantes').update({
-      ...paraLinha(d), tipo: d.tipo, ra: d.tipo === 'aluno_unicamp' ? d.ra.trim() || null : null,
+      ...paraLinha(d), tipo: d.tipo === 'egresso' ? 'externo' : d.tipo, egresso: d.tipo === 'egresso',
+      ra: d.tipo === 'externo' ? null : d.ra.trim() || null,
       email: email.trim().toLowerCase(), observacoes: obs.trim() || null,
     }).eq('id', p.id)
     setOcupado(false)

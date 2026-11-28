@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router'
 import { limparRa, raSalvo, raValido, salvarRa } from '../../lib/acesso'
 import { fmtDataHora, fmtHoras } from '../../lib/formato'
 import { msgErro, ok, supabase } from '../../lib/supabase'
-import type { ConsultaRa, Curso, EventoPublico, TipoParticipante } from '../../lib/tipos'
+import type { Curso, EventoPublico, MeuCadastro, TipoParticipante } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
 import { Aviso, Botao, Campo, Cartao, Carregando, Entrada, Titulo } from '../../ui'
 import { CamposCadastro, paraLinha, type DadosCadastro } from '../CamposCadastro'
+import { FormMeusDados } from '../MeusDados'
 import { CamposPerguntas } from '../Perguntas'
 
 type Etapa = 'identificar' | 'formulario' | 'pronto'
@@ -27,8 +28,9 @@ export default function Inscricao() {
   const [etapa, setEtapa] = useState<Etapa>('identificar')
   const [tipo, setTipo] = useState<TipoParticipante>('aluno_unicamp')
   const [ra, setRa] = useState(raSalvo())
-  const [conhecido, setConhecido] = useState<string | null>(null) // primeiro nome de quem já tem cadastro
   const [email, setEmail] = useState('')
+  const [conhecido, setConhecido] = useState<MeuCadastro | null>(null) // cadastro existente, já com o e-mail conferido
+  const [revisando, setRevisando] = useState(false)
   const [cad, setCad] = useState<DadosCadastro>({
     nome: '', tipo: 'aluno_unicamp', ra: '', curso_id: '', ano_ingresso: '', celular: '', idade: '', genero: '', na_comunidade: '',
   })
@@ -48,22 +50,20 @@ export default function Inscricao() {
     )
   }
 
+  const raEnvio = tipo === 'aluno_unicamp' ? limparRa(ra) : ''
+
   async function identificar(ev: FormEvent) {
     ev.preventDefault()
     setErro(null)
-    if (tipo === 'externo') {
-      setConhecido(null)
-      setCad({ ...cad, tipo: 'externo' })
-      return setEtapa('formulario')
-    }
-    if (!raValido(ra)) return setErro('Digite um RA com 5 ou 6 dígitos.')
+    if (tipo === 'aluno_unicamp' && !raValido(ra)) return setErro('Digite um RA com 5 ou 6 dígitos.')
     setOcupado(true)
-    const { data, error } = await supabase.rpc('consultar_ra', { p_ra: ra })
+    const { data, error } = await supabase.rpc('meu_cadastro', { p_ra: raEnvio || null, p_email: email })
     setOcupado(false)
     if (error) return setErro(msgErro(error))
-    salvarRa(ra)
-    setConhecido((data as ConsultaRa | null)?.primeiro_nome ?? null)
-    setCad({ ...cad, tipo: 'aluno_unicamp' })
+    if (raEnvio) salvarRa(raEnvio)
+    setConhecido(data as MeuCadastro | null)
+    setRevisando(false)
+    setCad({ ...cad, tipo })
     setEtapa('formulario')
   }
 
@@ -73,7 +73,7 @@ export default function Inscricao() {
     setOcupado(true)
     const { data, error } = await supabase.rpc('inscrever_publico', {
       p_evento_id: e!.id,
-      p_ra: tipo === 'aluno_unicamp' ? limparRa(ra) : null,
+      p_ra: raEnvio || null,
       p_email: email,
       p_dados: conhecido ? {} : paraLinha(cad),
       p_respostas: respostas,
@@ -83,6 +83,8 @@ export default function Inscricao() {
     setResultado(data as { status: string; primeiro_nome: string })
     setEtapa('pronto')
   }
+
+  const botaoInscrever = e.vagas_restantes === 0 ? 'Entrar na lista de espera' : 'Confirmar inscrição'
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -101,7 +103,7 @@ export default function Inscricao() {
             <Aviso tom="verde">Inscrição confirmada, {resultado.primeiro_nome}! Até lá. 🌱</Aviso>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            {tipo === 'aluno_unicamp' && <Link to="/consulta"><Botao>Ver minhas horas e inscrições</Botao></Link>}
+            {raEnvio && <Link to="/consulta"><Botao>Ver minhas horas e inscrições</Botao></Link>}
             <Link to="/"><Botao variante="secundario">Voltar aos eventos</Botao></Link>
           </div>
         </Cartao>
@@ -114,7 +116,7 @@ export default function Inscricao() {
                 <input type="radio" name="tipo" checked={tipo === 'aluno_unicamp'} onChange={() => setTipo('aluno_unicamp')} /> Aluno(a) da Unicamp
               </label>
               <label className="flex items-center gap-2">
-                <input type="radio" name="tipo" checked={tipo === 'externo'} onChange={() => setTipo('externo')} /> Comunidade externa
+                <input type="radio" name="tipo" checked={tipo === 'externo'} onChange={() => setTipo('externo')} /> Comunidade externa ou egresso(a)
               </label>
             </fieldset>
             {tipo === 'aluno_unicamp' && (
@@ -122,35 +124,53 @@ export default function Inscricao() {
                 <Entrada inputMode="numeric" required value={ra} onChange={(x) => setRa(limparRa(x.target.value))} placeholder="Ex.: 123456" />
               </Campo>
             )}
+            <Campo rotulo="E-mail" dica="Se você já participou, use o mesmo e-mail de antes.">
+              <Entrada type="email" required autoComplete="email" value={email} onChange={(x) => setEmail(x.target.value)} />
+            </Campo>
             <Aviso>{erro}</Aviso>
             <Botao type="submit" carregando={ocupado}>Continuar</Botao>
           </form>
         </Cartao>
       ) : (
-        <Cartao
-          titulo={conhecido ? `Olá, ${conhecido}!` : tipo === 'externo' ? 'Seus dados' : 'Primeira vez no Mutirões? Complete seu cadastro'}
-          acoes={<Botao variante="fantasma" onClick={() => { setEtapa('identificar'); setErro(null) }}>Voltar</Botao>}
-        >
-          <form onSubmit={enviar} className="space-y-5">
-            <Campo
-              rotulo={conhecido ? 'Confirme o e-mail cadastrado' : 'E-mail'}
-              dica={conhecido ? 'O mesmo e-mail que você usou nas inscrições anteriores.' : tipo === 'externo' ? 'Se você já participou, use o mesmo e-mail de antes.' : undefined}
+        <div className="space-y-6">
+          {conhecido && (
+            <Cartao
+              titulo="Seus dados"
+              acoes={!revisando && <Botao variante="fantasma" onClick={() => setRevisando(true)}>Atualizar meus dados</Botao>}
             >
-              <Entrada type="email" required autoComplete="email" value={email} onChange={(x) => setEmail(x.target.value)} />
-            </Campo>
-            {!conhecido && <CamposCadastro d={cad} set={setCad} cursos={d.dados!.cursos} podeEditarIdentidade mostrarIdentidade={false} />}
-            {e.perguntas.length > 0 && (
-              <div className="border-t border-stone-100 pt-4">
-                <CamposPerguntas perguntas={e.perguntas} respostas={respostas} set={setRespostas} />
-              </div>
-            )}
-            <p className="text-xs text-stone-500">
-              Seus dados são usados apenas pela organização do Mutirões para gerenciar inscrições, presenças e horas de extensão.
-            </p>
-            <Aviso>{erro}</Aviso>
-            <Botao type="submit" carregando={ocupado}>{e.vagas_restantes === 0 ? 'Entrar na lista de espera' : 'Confirmar inscrição'}</Botao>
-          </form>
-        </Cartao>
+              {revisando ? (
+                <FormMeusDados
+                  ra={raEnvio} email={email} atual={conhecido}
+                  aoSalvar={(r) => { setEmail(r.email); setConhecido({ ...conhecido, egresso: r.egresso, tipo: r.egresso ? 'externo' : conhecido.tipo }) }}
+                />
+              ) : (
+                <p className="text-sm text-stone-600">
+                  Já temos seu cadastro{conhecido.egresso && ' (egresso, participa como comunidade externa)'}. Mudou de celular, de e-mail
+                  ou já se formou? Atualize antes de confirmar.
+                </p>
+              )}
+            </Cartao>
+          )}
+          <Cartao
+            titulo={conhecido ? `Olá, ${conhecido.primeiro_nome}!` : tipo === 'externo' ? 'Seus dados' : 'Primeira vez no Mutirões? Complete seu cadastro'}
+            acoes={<Botao variante="fantasma" onClick={() => { setEtapa('identificar'); setErro(null) }}>Voltar</Botao>}
+          >
+            <form onSubmit={enviar} className="space-y-5">
+              {!conhecido && <CamposCadastro d={cad} set={setCad} cursos={d.dados!.cursos} podeEditarIdentidade mostrarIdentidade={false} />}
+              {e.perguntas.length > 0 && (
+                <div className={conhecido ? '' : 'border-t border-stone-100 pt-4'}>
+                  <CamposPerguntas perguntas={e.perguntas} respostas={respostas} set={setRespostas} />
+                </div>
+              )}
+              {conhecido && !e.perguntas.length && <p className="text-sm text-stone-600">Tudo certo: é só confirmar.</p>}
+              <p className="text-xs text-stone-500">
+                Seus dados são usados apenas pela organização do Mutirões para gerenciar inscrições, presenças e horas de extensão.
+              </p>
+              <Aviso>{erro}</Aviso>
+              <Botao type="submit" carregando={ocupado}>{botaoInscrever}</Botao>
+            </form>
+          </Cartao>
+        </div>
       )}
     </div>
   )

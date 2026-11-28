@@ -7,6 +7,7 @@ import {
 import { msgErro, ok, supabase } from '../../lib/supabase'
 import type { ConsultaRa } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
+import { MeusDados } from '../MeusDados'
 import { Aviso, Botao, Campo, Cartao, Carregando, Entrada, Numero, RolagemTabela, Selo, Titulo, Vazio } from '../../ui'
 
 export default function Consulta() {
@@ -104,7 +105,16 @@ export default function Consulta() {
         </div>
 
         <div className="space-y-6">
-          <SolicitarValidacao ra={ra} disponiveis={Number(c.horas?.horas_disponiveis ?? 0)} pendente={pendente} aoSolicitar={d.recarregar} />
+          {c.tipo === 'aluno_unicamp' ? (
+            <SolicitarValidacao ra={ra} disponiveis={Number(c.horas?.horas_disponiveis ?? 0)} pendente={pendente} aoSolicitar={d.recarregar} />
+          ) : (
+            <Cartao titulo="Validação de horas">
+              <Vazio>
+                {c.egresso ? 'Você está como egresso(a): a validação de horas é só para alunos da Unicamp.' : 'A validação de horas é só para alunos da Unicamp.'}
+              </Vazio>
+            </Cartao>
+          )}
+          <MeusDados ra={ra} aoSalvar={d.recarregar} />
           <Cartao titulo="Minhas solicitações">
             {c.solicitacoes.length === 0 ? (
               <Vazio>Nenhuma solicitação ainda.</Vazio>
