@@ -7,6 +7,9 @@ import type { StatusEvento } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
 import { Aviso, Botao, Cartao, Carregando, Entrada, RolagemTabela, Selecao, Selo, Titulo, Vazio } from '../../ui'
 
+/** "54ª Edição" -> 54; sem número -> -1 (vai para o fim no desempate) */
+const numEdicao = (ed: string | null) => Number.parseInt(ed ?? '', 10) || -1
+
 export default function EventosAdmin() {
   const d = useDados(carregarEventos, [])
   const [busca, setBusca] = useState('')
@@ -14,11 +17,14 @@ export default function EventosAdmin() {
 
   const lista = useMemo(() => {
     const b = normalizar(busca)
-    return (d.dados ?? []).filter(
-      (e) =>
-        (!status || e.status === status) &&
-        (!b || normalizar(`${e.titulo} ${e.local} ${e.edicao} ${e.codigo_legado} ${e.categoria}`).includes(b)),
-    )
+    return (d.dados ?? [])
+      .filter(
+        (e) =>
+          (!status || e.status === status) &&
+          (!b || normalizar(`${e.titulo} ${e.local} ${e.edicao} ${e.codigo_legado} ${e.categoria}`).includes(b)),
+      )
+      // mais novos primeiro; no mesmo dia, a maior edição primeiro
+      .sort((x, y) => Date.parse(y.inicio) - Date.parse(x.inicio) || numEdicao(y.edicao) - numEdicao(x.edicao))
   }, [d.dados, busca, status])
 
   if (d.carregando && !d.dados) return <Carregando />
@@ -62,17 +68,16 @@ export default function EventosAdmin() {
           <RolagemTabela>
             <table className="tabela">
               <thead>
-                <tr><th>Data</th><th>Evento</th><th>Categoria</th><th className="text-right">Horas</th><th className="text-right">Inscritos</th><th className="text-right">Presentes</th><th>Status</th></tr>
+                <tr><th>Data</th><th className="text-right">Edição</th><th>Evento</th><th>Categoria</th><th className="text-right">Horas</th><th className="text-right">Inscritos</th><th className="text-right">Presentes</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {lista.map((e) => (
                   <tr key={e.id}>
                     <td className="whitespace-nowrap">{fmtData(e.inicio)}</td>
+                    <td className="whitespace-nowrap text-right tabular-nums">{e.edicao?.replace(/\s*Edição$/i, '') ?? '—'}</td>
                     <td>
                       <Link to={`/admin/eventos/${e.id}`} className="font-medium text-marca-700 hover:underline">{e.titulo}</Link>
-                      {(e.edicao || e.codigo_legado) && (
-                        <div className="text-xs text-stone-500">{[e.edicao, e.codigo_legado].filter(Boolean).join(' · ')}</div>
-                      )}
+                      {e.codigo_legado && <div className="text-xs text-stone-500">{e.codigo_legado}</div>}
                     </td>
                     <td className="whitespace-nowrap">{e.categoria ?? '—'}</td>
                     <td className="text-right">{fmtHoras(e.horas)}</td>
