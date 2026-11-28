@@ -5,6 +5,7 @@ import { baixarCsv } from '../../lib/csv'
 import { fmtData, fmtHoras, normalizar, ROTULO_EVENTO, TOM_EVENTO } from '../../lib/formato'
 import type { StatusEvento } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
+import { SeloCategoria } from '../../banners'
 import { Aviso, Botao, Cartao, Carregando, Entrada, RolagemTabela, Selecao, Selo, Titulo, Vazio } from '../../ui'
 
 /** "54ª Edição" -> 54; sem número -> null */
@@ -89,7 +90,7 @@ export default function EventosAdmin() {
                       <Link to={`/admin/eventos/${e.id}`} className="font-medium text-marca-700 hover:underline">{e.titulo}</Link>
                       {e.descricao && <div className="max-w-md truncate text-xs text-stone-500" title={e.descricao}>{e.descricao.split('\n')[0]}</div>}
                     </td>
-                    <td className="whitespace-nowrap">{e.categoria ?? '—'}</td>
+                    <td className="whitespace-nowrap">{e.categoria ? <SeloCategoria nome={e.categoria} /> : '—'}</td>
                     <td className="text-right">{fmtHoras(e.horas)}</td>
                     <td className="text-right">{e.resumo?.inscritos ?? 0}</td>
                     <td className="text-right">{e.resumo?.presentes ?? 0}</td>
