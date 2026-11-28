@@ -33,7 +33,7 @@ export default function EventosAdmin() {
     return porEdicao((d.dados ?? []).filter(
         (e) =>
           (!status || e.status === status) &&
-          (!b || normalizar(`${e.titulo} ${e.local} ${e.edicao} ${e.codigo_legado} ${e.categoria}`).includes(b)),
+          (!b || normalizar(`${e.titulo} ${e.descricao} ${e.local} ${e.edicao} ${e.codigo_legado} ${e.categoria}`).includes(b)),
     ))
   }, [d.dados, busca, status])
 
@@ -87,7 +87,7 @@ export default function EventosAdmin() {
                     <td className="whitespace-nowrap">{fmtData(e.inicio)}</td>
                     <td>
                       <Link to={`/admin/eventos/${e.id}`} className="font-medium text-marca-700 hover:underline">{e.titulo}</Link>
-                      {e.codigo_legado && <div className="text-xs text-stone-500">{e.codigo_legado}</div>}
+                      {e.descricao && <div className="max-w-md truncate text-xs text-stone-500" title={e.descricao}>{e.descricao.split('\n')[0]}</div>}
                     </td>
                     <td className="whitespace-nowrap">{e.categoria ?? '—'}</td>
                     <td className="text-right">{fmtHoras(e.horas)}</td>
