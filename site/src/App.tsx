@@ -30,7 +30,7 @@ function Org({ children, soAdmin, soValidacao }: { children: ReactNode; soAdmin?
   if (carregando) return <Carregando />
   if (!sessao || !organizador) return <Navigate to="/admin/entrar" replace />
   if (soAdmin && organizador.papel !== 'admin') return <Aviso>Esta área é restrita a administradores.</Aviso>
-  if (soValidacao && !cargoValida(organizador.cargo)) return <Aviso>A validação de horas é restrita à Capitã(o) e à Vice-capitã(o).</Aviso>
+  if (soValidacao && !cargoValida(organizador.cargo)) return <Aviso>A validação de horas é restrita à Capitã(o), à Vice-capitã(o) e ao(à) Orientador(a).</Aviso>
   return <Suspense fallback={<Carregando />}>{children}</Suspense>
 }
 

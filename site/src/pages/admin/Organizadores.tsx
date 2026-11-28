@@ -138,7 +138,7 @@ export default function Organizadores() {
           <Botao type="submit">Convidar</Botao>
         </form>
         <p className="mt-2 text-xs text-stone-500">
-          A pessoa define a própria senha; ninguém precisa repassar senha. Só Capitã(o) e Vice-capitã(o) veem a aba Validações
+          A pessoa define a própria senha; ninguém precisa repassar senha. Só Capitã(o), Vice-capitã(o) e Orientador(a) veem a aba Validações
           {euValido ? '.' : ', e só eles podem atribuir esses cargos.'}
         </p>
       </Cartao>

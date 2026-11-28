@@ -269,3 +269,6 @@ update public.eventos set responsavel_id = '00000000-0000-0000-0000-000000000772
 begin; select pg_temp.anon() \gset x_
 select titulo, responsavel_nome, responsavel_telefone, responsavel_email from public.listar_eventos_abertos() where responsavel_nome is not null;
 select count(*) from public.organizadores; rollback;
+
+\echo '=== 37. cargo Orientador(a) valida horas (t t t) | cargo qualquer não (f)'
+select privado.cargo_valida('Orientador(a)'), privado.cargo_valida(' orientadora '), privado.cargo_valida('Orientador'), privado.cargo_valida('Tesoureira');
