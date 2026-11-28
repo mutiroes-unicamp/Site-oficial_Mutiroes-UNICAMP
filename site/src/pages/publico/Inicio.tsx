@@ -5,6 +5,7 @@ import { fmtData, fmtHoras, ROTULO_INSCRICAO, TOM_INSCRICAO, TZ } from '../../li
 import { ok, supabase } from '../../lib/supabase'
 import type { ConsultaRa, EstatisticasPublicas, EventoPublico, EventoRealizado } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
+import { Banner, SeloCategoria } from '../../banners'
 import { Aviso, Botao, Campo, Cartao, Carregando, Entrada, Numero, Selo, Vazio } from '../../ui'
 
 export default function Inicio() {
@@ -197,16 +198,6 @@ const partes = (iso: string) => {
   return { dia: f({ day: '2-digit' }), mes: f({ month: 'short' }).replace('.', ''), semana: f({ weekday: 'long' }), hora: f({ hour: '2-digit', minute: '2-digit' }) }
 }
 
-function Foto({ url, rotulo, className = '' }: { url: string | null; rotulo: string | null; className?: string }) {
-  return url ? (
-    <img src={url} alt="" loading="lazy" className={`aspect-[16/9] w-full object-cover ${className}`} />
-  ) : (
-    <div className={`flex aspect-[16/9] w-full items-end bg-gradient-to-br from-marca-600 to-marca-800 p-3 ${className}`}>
-      <span className="text-sm font-semibold text-white/90">{rotulo ?? 'Mutirões UNICAMP'}</span>
-    </div>
-  )
-}
-
 function CartaoEvento({ e }: { e: EventoPublico }) {
   const abertas = e.status === 'inscricoes_abertas' && (!e.inscricoes_ate || new Date(e.inscricoes_ate).getTime() > Date.now())
   const lotado = e.vagas !== null && e.vagas_restantes === 0
@@ -215,7 +206,7 @@ function CartaoEvento({ e }: { e: EventoPublico }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xs">
-      <Foto url={e.imagem_url} rotulo={e.categoria} />
+      <Banner categoria={e.categoria} />
       <div className="flex flex-1 flex-col p-4">
         <div className="flex gap-3">
           <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-marca-50 py-1.5 text-marca-800" aria-hidden>
@@ -223,7 +214,7 @@ function CartaoEvento({ e }: { e: EventoPublico }) {
             <span className="text-xs font-medium uppercase">{p.mes}</span>
           </div>
           <div className="min-w-0">
-            {e.categoria && <Selo tom="verde">{e.categoria}</Selo>}
+            {e.categoria && <SeloCategoria nome={e.categoria} />}
             <h3 className="mt-1 font-semibold leading-snug">{e.titulo}</h3>
           </div>
         </div>
@@ -299,7 +290,7 @@ function Realizados() {
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         {d.dados.map((e) => (
           <li key={e.id} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-            <Foto url={e.imagem_url} rotulo={e.categoria} />
+            <Banner categoria={e.categoria} />
             <div className="p-3">
               <h3 className="text-sm font-semibold leading-snug">{e.titulo}</h3>
               <p className="mt-1 text-xs text-stone-500">

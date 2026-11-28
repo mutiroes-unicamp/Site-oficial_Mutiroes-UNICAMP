@@ -55,7 +55,7 @@ export const ROTULO_SOLICITACAO: Record<StatusSolicitacao, string> = {
   recusada: 'Recusada',
 }
 
-export type Tom = 'verde' | 'amarelo' | 'vermelho' | 'azul' | 'cinza'
+export type Tom = 'verde' | 'amarelo' | 'vermelho' | 'azul' | 'cinza' | 'roxo' | 'laranja'
 
 export const TOM_INSCRICAO: Record<StatusInscricao, Tom> = {
   inscrito: 'azul', lista_espera: 'amarelo', sem_vaga: 'cinza', presente: 'verde', ausente: 'vermelho', cancelada: 'cinza',

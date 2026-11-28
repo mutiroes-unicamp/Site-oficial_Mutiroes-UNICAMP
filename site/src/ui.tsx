@@ -71,6 +71,8 @@ const TONS: Record<Tom, string> = {
   vermelho: 'bg-red-100 text-red-800',
   azul: 'bg-sky-100 text-sky-800',
   cinza: 'bg-stone-200 text-stone-700',
+  roxo: 'bg-violet-100 text-violet-800',
+  laranja: 'bg-orange-100 text-orange-800',
 }
 export const Selo = ({ tom, children }: { tom: Tom; children: ReactNode }) => (
   <span className={cx('inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', TONS[tom])}>{children}</span>

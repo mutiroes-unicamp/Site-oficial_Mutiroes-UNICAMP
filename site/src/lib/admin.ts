@@ -7,7 +7,7 @@ export async function carregarCursos() {
 }
 
 export async function carregarCategorias() {
-  return ok(await supabase.from('categorias_evento').select('id, nome').order('nome')) as Categoria[]
+  return ok(await supabase.from('categorias_evento').select('id, nome, cor, icone, perguntas').order('nome')) as Categoria[]
 }
 
 export type EventoComResumo = Evento & { resumo: ResumoEvento | null; categoria: string | null }

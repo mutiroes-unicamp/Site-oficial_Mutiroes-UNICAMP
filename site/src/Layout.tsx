@@ -29,6 +29,7 @@ export default function Layout() {
     <>
       <ItemMenu para="/admin" fim onClick={fechar}>Painel</ItemMenu>
       <ItemMenu para="/admin/eventos" onClick={fechar}>Eventos</ItemMenu>
+      <ItemMenu para="/admin/categorias" onClick={fechar}>Categorias</ItemMenu>
       <ItemMenu para="/admin/participantes" onClick={fechar}>Participantes</ItemMenu>
       {cargoValida(organizador.cargo) && <ItemMenu para="/admin/solicitacoes" onClick={fechar}>Validações</ItemMenu>}
       <ItemMenu para="/admin/planilha" onClick={fechar}>Planilha</ItemMenu>

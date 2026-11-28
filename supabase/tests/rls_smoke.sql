@@ -244,3 +244,13 @@ begin; select pg_temp.anon() \gset x_
 select public.atualizar_cadastro_publico('222222', 'b@dac.unicamp.br', '{}', 'Novo.B@x.br') ->> 'email' as email; commit;
 begin; select pg_temp.anon() \gset x_
 select public.meu_cadastro('222222', 'b@dac.unicamp.br'); rollback;
+
+\echo '=== 34. categorias: anônimo altera cor -> FALHA (sem permissão) | organizador muda cor/perguntas -> ok | cor inválida -> FALHA | (criadas após a migration: ficam no padrão vermelho/coração)'
+insert into public.categorias_evento (nome) values ('Coleta de lixo'), ('Feira de adoção');
+begin; select pg_temp.anon() \gset x_
+update public.categorias_evento set cor = 'azul' where nome = 'Feira de adoção'; rollback;
+begin; select pg_temp.como('00000000-0000-0000-0000-000000000772') \gset x_
+update public.categorias_evento set cor = 'roxo', perguntas = '[{"id":"x","rotulo":"X?","tipo":"texto"}]'
+ where nome = 'Feira de adoção' returning nome, cor, icone, jsonb_array_length(perguntas) as perguntas; rollback;
+update public.categorias_evento set cor = 'preto' where nome = 'Coleta de lixo';
+select nome, cor, icone from public.categorias_evento order by nome;

@@ -14,6 +14,7 @@ import EntrarAdmin from './pages/admin/Entrar'
 const Painel = lazy(() => import('./pages/admin/Painel'))
 const EventosAdmin = lazy(() => import('./pages/admin/Eventos'))
 const EventoForm = lazy(() => import('./pages/admin/EventoForm'))
+const Categorias = lazy(() => import('./pages/admin/Categorias'))
 const EventoDetalhe = lazy(() => import('./pages/admin/EventoDetalhe'))
 const Presenca = lazy(() => import('./pages/admin/Presenca'))
 const Participantes = lazy(() => import('./pages/admin/Participantes'))
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/admin/eventos/:id" element={<Org><EventoDetalhe /></Org>} />
         <Route path="/admin/eventos/:id/editar" element={<Org><EventoForm /></Org>} />
         <Route path="/admin/eventos/:id/presenca" element={<Org><Presenca /></Org>} />
+        <Route path="/admin/categorias" element={<Org><Categorias /></Org>} />
         <Route path="/admin/participantes" element={<Org><Participantes /></Org>} />
         <Route path="/admin/participantes/:id" element={<Org><ParticipanteDetalhe /></Org>} />
         <Route path="/admin/solicitacoes" element={<Org soValidacao><Solicitacoes /></Org>} />
