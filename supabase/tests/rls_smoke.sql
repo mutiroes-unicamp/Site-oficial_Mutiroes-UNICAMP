@@ -189,3 +189,18 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000772
 begin; select pg_temp.como('00000000-0000-0000-0000-000000000772') \gset x_
 select public.redefinir_acesso_admin('00000000-0000-0000-0000-000000000771'); commit;
 select cargo, usado_em is null as reaberto from public.convites_admin where ra = '777001';
+
+\echo '=== 27. home: eventos realizados -> "Já realizado" com 0 presentes | estatísticas -> mutiroes 1, sem dados pessoais'
+begin; select pg_temp.anon() \gset x_
+select titulo, presentes from public.listar_eventos_realizados();
+select r, r ?| array['email', 'nome', 'ra'] as vaza from public.estatisticas_publicas() r;
+select titulo, imagem_url from public.listar_eventos_abertos(); rollback;
+
+\echo '=== 28. foto: anônimo grava no bucket -> FALHA | organizador grava -> ok (contagem 0: não há política de leitura, a foto é lida pela URL pública) | URL inválida em eventos -> FALHA'
+begin; select pg_temp.anon() \gset x_
+insert into storage.objects (bucket_id, name) values ('eventos', 'x.jpg'); rollback;
+begin; select pg_temp.como('00000000-0000-0000-0000-000000000772') \gset x_
+select privado.is_organizador() as eh_org;
+insert into storage.objects (bucket_id, name) values ('eventos', 'y.jpg');
+select count(*) as fotos_gravadas from storage.objects where bucket_id = 'eventos'; rollback;
+update public.eventos set imagem_url = 'javascript:alert(1)' where id = 1;

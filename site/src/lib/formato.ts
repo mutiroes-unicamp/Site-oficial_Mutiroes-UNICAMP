@@ -1,6 +1,6 @@
 import type { StatusEvento, StatusInscricao, StatusSolicitacao } from './tipos'
 
-const TZ = 'America/Sao_Paulo'
+export const TZ = 'America/Sao_Paulo'
 
 export const fmtData = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'

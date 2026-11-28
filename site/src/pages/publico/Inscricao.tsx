@@ -86,6 +86,7 @@ export default function Inscricao() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      {e.imagem_url && <img src={e.imagem_url} alt="" className="mb-5 aspect-[16/9] w-full rounded-xl object-cover" />}
       <Titulo sub={<>{fmtDataHora(e.inicio)} · {fmtHoras(e.horas)}{e.local && <> · {e.local}</>}</>}>{e.titulo}</Titulo>
       {e.descricao && <Cartao className="mb-6"><p className="whitespace-pre-line text-sm text-stone-700">{e.descricao}</p></Cartao>}
 

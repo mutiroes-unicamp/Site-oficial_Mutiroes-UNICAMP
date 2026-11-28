@@ -49,6 +49,7 @@ export interface Evento {
   status: StatusEvento
   perguntas: Pergunta[]
   observacoes: string | null
+  imagem_url: string | null
 }
 
 /** Retorno de listar_eventos_abertos() */
@@ -65,7 +66,22 @@ export interface EventoPublico {
   inscricoes_ate: string | null
   status: StatusEvento
   perguntas: Pergunta[]
+  imagem_url: string | null
 }
+
+/** Retorno de listar_eventos_realizados() */
+export interface EventoRealizado {
+  id: number
+  titulo: string
+  categoria: string | null
+  local: string | null
+  inicio: string
+  imagem_url: string | null
+  presentes: number
+}
+
+/** Retorno de estatisticas_publicas(): só totais */
+export interface EstatisticasPublicas { mutiroes: number; voluntarios: number; horas: number }
 
 /** Retorno de consultar_ra() — sem e-mail/telefone de propósito */
 export interface ConsultaRa {
