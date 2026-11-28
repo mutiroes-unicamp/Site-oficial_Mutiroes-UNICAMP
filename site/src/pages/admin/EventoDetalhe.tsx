@@ -98,11 +98,12 @@ export default function EventoDetalhe() {
       <Aviso>{erro}</Aviso>
 
       <div className="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
-        {([['Inscritos', ativos + (e.vagas ? `/${e.vagas}` : '')], ['Presentes', cont('presente')], ['Ausentes', cont('ausente')],
+        {([['Inscritos', ativos], ['Presentes', cont('presente')], ['Ausentes', cont('ausente')],
           ['Lista de espera', cont('lista_espera')], ['Sem vaga', cont('sem_vaga')], ['Cancelados', cont('cancelada')]] as const).map(([r, v]) => (
           <div key={r} className="rounded-lg border border-stone-200 bg-white p-3">
             <div className="text-xs text-stone-500">{r}</div>
             <div className="text-xl font-semibold">{v}</div>
+            {r === 'Inscritos' && e.vagas !== null && <div className="text-xs text-stone-500">de {e.vagas} vagas</div>}
           </div>
         ))}
       </div>

@@ -71,7 +71,7 @@ export default function Painel() {
                 </div>
                 <div className="flex items-center gap-3 text-sm">
                   <span className="text-stone-600">
-                    {e.resumo?.inscritos ?? 0}{e.vagas ? `/${e.vagas}` : ''} inscritos
+                    {e.resumo?.inscritos ?? 0} inscritos{e.vagas ? ` (${e.vagas} vagas)` : ''}
                     {e.resumo?.lista_espera ? ` · ${e.resumo.lista_espera} na espera` : ''}
                   </span>
                   <Selo tom={TOM_EVENTO[e.status]}>{ROTULO_EVENTO[e.status]}</Selo>

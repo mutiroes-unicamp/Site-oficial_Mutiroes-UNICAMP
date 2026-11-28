@@ -32,6 +32,12 @@ export default function EventoForm() {
     [],
   )
   const { organizador } = useAuth()
+  // evento novo: a edição vem preenchida com a próxima depois da maior já cadastrada ("69ª Edição" -> "70ª Edição")
+  const ultimaEdicao = useDados(async () => {
+    if (editando) return null
+    const eds = ok(await supabase.from('eventos').select('edicao').not('edicao', 'is', null)) as { edicao: string }[]
+    return Math.max(0, ...eds.map((x) => Number.parseInt(x.edicao, 10) || 0))
+  }, [editando])
   const ev = useDados(
     async () => (id ? (ok(await supabase.from('eventos').select('*').eq('id', id).single()) as Evento) : null),
     [id],
@@ -40,6 +46,11 @@ export default function EventoForm() {
   const [f, setF] = useState<Form>(() => ({ ...VAZIO, responsavel_id: organizador?.user_id ?? '' }))
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+
+  useEffect(() => {
+    const n = ultimaEdicao.dados
+    if (n !== null) setF((a) => (a.edicao ? a : { ...a, edicao: `${n + 1}ª Edição` }))
+  }, [ultimaEdicao.dados])
 
   useEffect(() => {
     const e = ev.dados
@@ -107,7 +118,7 @@ export default function EventoForm() {
                 {(cats.dados ?? []).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </Selecao>
             </Campo>
-            <Campo rotulo="Edição" dica="Ex.: 69ª Edição (informativo)"><Entrada value={f.edicao} onChange={up('edicao')} /></Campo>
+            <Campo rotulo="Edição" dica={!editando && ultimaEdicao.dados ? `Preenchida com a próxima depois da ${ultimaEdicao.dados}ª. Ajuste se precisar.` : 'Ex.: 69ª Edição'}><Entrada value={f.edicao} onChange={up('edicao')} /></Campo>
             <div className="sm:col-span-2">
               <span className="mb-1 block text-sm font-medium text-stone-700">Banner (definido pela categoria, em Categorias)</span>
               <BannerVisual cor={cat?.cor ?? 'vermelho'} icone={cat?.icone ?? 'coracao'} rotulo={cat?.nome ?? null} className="max-w-sm rounded-lg" />

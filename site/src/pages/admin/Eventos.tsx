@@ -7,8 +7,21 @@ import type { StatusEvento } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
 import { Aviso, Botao, Cartao, Carregando, Entrada, RolagemTabela, Selecao, Selo, Titulo, Vazio } from '../../ui'
 
-/** "54ª Edição" -> 54; sem número -> -1 (vai para o fim no desempate) */
-const numEdicao = (ed: string | null) => Number.parseInt(ed ?? '', 10) || -1
+/** "54ª Edição" -> 54; sem número -> null */
+const numEdicao = (ed: string | null) => Number.parseInt(ed ?? '', 10) || null
+
+/** Ordem da tabela: edição, da maior para a menor. Evento sem edição (extra, ou novo ainda sem número)
+ *  entra logo depois do último evento numerado anterior a ele (pela data). Empate: mais novo primeiro. */
+function porEdicao<T extends { inicio: string; edicao: string | null }>(eventos: T[]): T[] {
+  let ultima = 0
+  const chave = new Map<T, number>()
+  for (const e of [...eventos].sort((x, y) => Date.parse(x.inicio) - Date.parse(y.inicio))) {
+    const n = numEdicao(e.edicao)
+    if (n !== null) ultima = n
+    chave.set(e, n ?? ultima + 0.5)
+  }
+  return [...eventos].sort((x, y) => chave.get(y)! - chave.get(x)! || Date.parse(y.inicio) - Date.parse(x.inicio))
+}
 
 export default function EventosAdmin() {
   const d = useDados(carregarEventos, [])
@@ -17,14 +30,11 @@ export default function EventosAdmin() {
 
   const lista = useMemo(() => {
     const b = normalizar(busca)
-    return (d.dados ?? [])
-      .filter(
+    return porEdicao((d.dados ?? []).filter(
         (e) =>
           (!status || e.status === status) &&
           (!b || normalizar(`${e.titulo} ${e.local} ${e.edicao} ${e.codigo_legado} ${e.categoria}`).includes(b)),
-      )
-      // mais novos primeiro; no mesmo dia, a maior edição primeiro
-      .sort((x, y) => Date.parse(y.inicio) - Date.parse(x.inicio) || numEdicao(y.edicao) - numEdicao(x.edicao))
+    ))
   }, [d.dados, busca, status])
 
   if (d.carregando && !d.dados) return <Carregando />
@@ -68,20 +78,20 @@ export default function EventosAdmin() {
           <RolagemTabela>
             <table className="tabela">
               <thead>
-                <tr><th>Data</th><th className="text-right">Edição</th><th>Evento</th><th>Categoria</th><th className="text-right">Horas</th><th className="text-right">Inscritos</th><th className="text-right">Presentes</th><th>Status</th></tr>
+                <tr><th className="text-right">Edição</th><th>Data</th><th>Evento</th><th>Categoria</th><th className="text-right">Horas</th><th className="text-right">Inscritos</th><th className="text-right">Presentes</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {lista.map((e) => (
                   <tr key={e.id}>
-                    <td className="whitespace-nowrap">{fmtData(e.inicio)}</td>
                     <td className="whitespace-nowrap text-right tabular-nums">{e.edicao?.replace(/\s*Edição$/i, '') ?? '—'}</td>
+                    <td className="whitespace-nowrap">{fmtData(e.inicio)}</td>
                     <td>
                       <Link to={`/admin/eventos/${e.id}`} className="font-medium text-marca-700 hover:underline">{e.titulo}</Link>
                       {e.codigo_legado && <div className="text-xs text-stone-500">{e.codigo_legado}</div>}
                     </td>
                     <td className="whitespace-nowrap">{e.categoria ?? '—'}</td>
                     <td className="text-right">{fmtHoras(e.horas)}</td>
-                    <td className="text-right">{e.resumo?.inscritos ?? 0}{e.vagas ? `/${e.vagas}` : ''}</td>
+                    <td className="text-right">{e.resumo?.inscritos ?? 0}</td>
                     <td className="text-right">{e.resumo?.presentes ?? 0}</td>
                     <td><Selo tom={TOM_EVENTO[e.status]}>{ROTULO_EVENTO[e.status]}</Selo></td>
                   </tr>
