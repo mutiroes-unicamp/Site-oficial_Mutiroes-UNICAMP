@@ -145,7 +145,7 @@ def parse_data_evento(s):
 def categoria(nome):
     k = nt(nome)
     if "gatos da lagoa" in k or "tampinha" in k:
-        return "Gatos da Lagoa"
+        return "Reciclagem"
     if any(w in k for w in ("pets", "adocao", "adote")):
         return "Feira de adoção"
     if "agrofloresta" in k:

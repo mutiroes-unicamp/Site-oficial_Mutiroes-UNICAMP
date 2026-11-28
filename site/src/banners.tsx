@@ -90,7 +90,7 @@ export function useCategorias() {
   const [cats, setCats] = useState<Categoria[] | null>(null)
   useEffect(() => {
     let vivo = true
-    cache ??= Promise.resolve(supabase.from('categorias_evento').select('id, nome, cor, icone, perguntas').order('nome'))
+    cache ??= Promise.resolve(supabase.from('categorias_evento').select('id, nome, cor, icone, perguntas, descricao').order('nome'))
       .then((r) => ok(r) as Categoria[])
     cache.then((c) => vivo && setCats(c)).catch(() => { cache = null; if (vivo) setCats([]) })
     return () => { vivo = false }

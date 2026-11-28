@@ -79,7 +79,10 @@ export default function EventoForm() {
     const nova = (cats.dados ?? []).find((c) => String(c.id) === e.target.value)
     const intocado = !f.perguntas.length || JSON.stringify(f.perguntas) === JSON.stringify(cat?.perguntas ?? [])
     const perguntas = !editando && intocado ? structuredClone(nova?.perguntas ?? []) : f.perguntas
-    setF({ ...f, categoria_id: e.target.value, perguntas })
+    // descrição: mesma regra (vazia ou ainda igual ao padrão da categoria anterior)
+    const descIntocada = !f.descricao.trim() || f.descricao === (cat?.descricao ?? '')
+    const descricao = !editando && descIntocada ? nova?.descricao ?? '' : f.descricao
+    setF({ ...f, categoria_id: e.target.value, perguntas, descricao })
   }
 
   async function salvar(e: FormEvent) {
@@ -149,7 +152,7 @@ export default function EventoForm() {
                 {Object.entries(ROTULO_EVENTO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </Selecao>
             </Campo>
-            <div className="sm:col-span-2"><Campo rotulo="Descrição (aparece para os alunos)"><AreaTexto rows={4} value={f.descricao} onChange={up('descricao')} placeholder="O que levar, ponto de encontro, recomendações…" /></Campo></div>
+            <div className="sm:col-span-2"><Campo rotulo="Descrição (aparece para os alunos)" dica="A 1ª linha é o resumo (vem do padrão da categoria). Só o que o título, a categoria e o local ainda não dizem: normalmente a ONG/parceiro ou o motivo. Ex.: “ONG Aliança do Bem”, “Separação de tampinhas”. Recomendações (o que levar etc.) vão nas linhas de baixo."><AreaTexto rows={4} value={f.descricao} onChange={up('descricao')} placeholder="ONG Aliança do Bem&#10;&#10;Recomendação: leve água e repelente." /></Campo></div>
             <div className="sm:col-span-2"><Campo rotulo="Observações internas (só a organização vê)"><AreaTexto rows={2} value={f.observacoes} onChange={up('observacoes')} /></Campo></div>
           </div>
         </Cartao>

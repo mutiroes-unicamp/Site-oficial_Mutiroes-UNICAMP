@@ -4,11 +4,11 @@ import { carregarCategorias } from '../../lib/admin'
 import { msgErro, supabase } from '../../lib/supabase'
 import type { Categoria, CorBanner, IconeBanner } from '../../lib/tipos'
 import { useDados } from '../../lib/useDados'
-import { Aviso, Botao, Campo, Cartao, Carregando, Entrada, Titulo, Vazio } from '../../ui'
+import { AreaTexto, Aviso, Botao, Campo, Cartao, Carregando, Entrada, Titulo, Vazio } from '../../ui'
 import { EditorPerguntas, limparPerguntas } from './EditorPerguntas'
 
 type Rascunho = Omit<Categoria, 'id'> & { id: number | null }
-const NOVA: Rascunho = { id: null, nome: '', cor: 'vermelho', icone: 'coracao', perguntas: [] }
+const NOVA: Rascunho = { id: null, nome: '', cor: 'vermelho', icone: 'coracao', perguntas: [], descricao: null }
 
 export default function Categorias() {
   const lista = useDados(carregarCategorias, [])
@@ -72,7 +72,7 @@ function EditarCategoria({ inicial, aoFechar }: { inicial: Rascunho; aoFechar: (
     setErro(null)
     const perguntas = limparPerguntas(c.perguntas)
     if (typeof perguntas === 'string') return setErro(perguntas)
-    const linha = { nome: c.nome.trim(), cor: c.cor, icone: c.icone, perguntas }
+    const linha = { nome: c.nome.trim(), cor: c.cor, icone: c.icone, perguntas, descricao: c.descricao?.trim() || null }
     setOcupado(true)
     const { error } = c.id
       ? await supabase.from('categorias_evento').update(linha).eq('id', c.id)
@@ -101,6 +101,9 @@ function EditarCategoria({ inicial, aoFechar }: { inicial: Rascunho; aoFechar: (
           <div className="space-y-5">
             <Campo rotulo="Nome *">
               <Entrada required value={c.nome} onChange={(e) => setC({ ...c, nome: e.target.value })} placeholder="Ex.: Coleta de lixo" />
+            </Campo>
+            <Campo rotulo="Descrição padrão" dica="Entra em todo evento novo desta categoria. Só o que o título, a categoria e o local ainda não dizem: normalmente a ONG/parceiro ou o motivo. Ex.: “ONG Aliança do Bem”, “Separação de tampinhas”.">
+              <AreaTexto rows={2} value={c.descricao ?? ''} onChange={(e) => setC({ ...c, descricao: e.target.value })} />
             </Campo>
             <fieldset>
               <legend className="mb-2 text-sm font-medium text-stone-700">Cor do banner</legend>

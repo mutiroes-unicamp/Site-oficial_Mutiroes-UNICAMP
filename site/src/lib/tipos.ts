@@ -10,7 +10,7 @@ export interface Curso { id: number; nome: string }
 export type CorBanner = 'amarelo' | 'azul' | 'verde' | 'vermelho' | 'roxo' | 'laranja'
 export type IconeBanner = 'pata' | 'lixeira' | 'broto' | 'coracao' | 'arvore' | 'gota' | 'estrela' | 'livro'
 /** Categoria = template do evento: banner + perguntas padrão do formulário */
-export interface Categoria { id: number; nome: string; cor: CorBanner; icone: IconeBanner; perguntas: Pergunta[] }
+export interface Categoria { id: number; nome: string; cor: CorBanner; icone: IconeBanner; perguntas: Pergunta[]; descricao: string | null }
 
 export interface Participante {
   id: string
